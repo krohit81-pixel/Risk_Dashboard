@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { MarketNews } from "./MarketNews";
 import {
   comparison,
+  sessionComparison,
   isStale,
   type MarketRow,
   type MarketsPayload,
@@ -71,10 +72,47 @@ function Watchlist({ title, rows }: { title: string; rows: MarketRow[] }) {
     </section>
   );
 }
-function Performance({ rows }: { rows: MarketRow[] }) {
-  const lines = comparison(
-    rows.filter((r) => ["^GSPC", "^IXIC", "^FTSE", "^N225"].includes(r.symbol)),
-  );
+function Performance({
+  rows,
+  refreshKey,
+}: {
+  rows: MarketRow[];
+  refreshKey: number;
+}) {
+  const [period, setPeriod] = useState<"1D" | "1W" | "1M">("1M");
+  const [shortData, setShortData] = useState<{
+    period: string;
+    rows: MarketRow[];
+  } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (period === "1M") return;
+    const controller = new AbortController();
+    setShortData(null);
+    setFailed(false);
+    fetch(`/api/markets/chart?period=${period}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then(setShortData)
+      .catch((e) => {
+        if (e.name !== "AbortError") setFailed(true);
+      });
+    return () => controller.abort();
+  }, [period, refreshKey]);
+  const loading = period !== "1M" && !failed && shortData?.period !== period;
+  const lines =
+    period === "1M"
+      ? comparison(
+          rows.filter((r) =>
+            ["^GSPC", "^IXIC", "^FTSE", "^N225"].includes(r.symbol),
+          ),
+        )
+      : sessionComparison(shortData?.period === period ? shortData.rows : []);
   const pts = lines.flatMap((l) => l.points),
     dates = pts.map((p) => Date.parse(p.date)),
     values = pts.map((p) => p.value);
@@ -84,9 +122,7 @@ function Performance({ rows }: { rows: MarketRow[] }) {
     hi = Math.max(1, ...values),
     span = hi - lo;
   const x = (date: string) =>
-    52 +
-    ((Date.parse(date) - minDate) / Math.max(86400000, maxDate - minDate)) *
-      640;
+    52 + ((Date.parse(date) - minDate) / Math.max(1, maxDate - minDate)) * 640;
   const y = (v: number) => 25 + ((hi - v) / span) * 210;
   return (
     <section className="rounded-xl border border-line bg-ink-800 p-5">
@@ -94,19 +130,36 @@ function Performance({ rows }: { rows: MarketRow[] }) {
         <div>
           <h3 className="font-semibold text-fg">Global equity performance</h3>
           <p className="mt-1 text-xs text-fg-muted">
-            Local-currency price returns · common starting date
+            Local-currency price returns ·{" "}
+            {period === "1M"
+              ? "common starting date"
+              : "each exchange’s own starting bar"}
           </p>
         </div>
-        <span className="rounded-md border border-line bg-ink-850 px-3 py-1 text-xs text-fg">
-          1M
-        </span>
+        <div
+          role="group"
+          aria-label="Chart period"
+          className="flex rounded-md border border-line p-1"
+        >
+          {(["1D", "1W", "1M"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={period === p}
+              onClick={() => setPeriod(p)}
+              className={`rounded px-2 py-1 text-xs ${period === p ? "bg-steel/15 text-steel" : "text-fg-muted hover:text-fg"}`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
       </div>
       {pts.length ? (
         <>
           <svg
             viewBox="0 0 720 275"
             role="img"
-            aria-label="One-month relative performance of available global indices. End returns are listed below."
+            aria-label={`${period} relative performance of available global indices. End returns are listed below.`}
             className="mt-5 w-full"
           >
             {[0, 1, 2, 3, 4].map((i) => {
@@ -152,7 +205,10 @@ function Performance({ rows }: { rows: MarketRow[] }) {
               />
             ))}
             <text x="52" y="266" fill="rgb(var(--fg-muted))" fontSize="11">
-              {new Date(minDate).toISOString().slice(0, 10)}
+              {new Date(minDate)
+                .toISOString()
+                .slice(0, period === "1M" ? 10 : 16)
+                .replace("T", " ")}
             </text>
             <text
               x="692"
@@ -161,7 +217,10 @@ function Performance({ rows }: { rows: MarketRow[] }) {
               fill="rgb(var(--fg-muted))"
               fontSize="11"
             >
-              {new Date(maxDate).toISOString().slice(0, 10)}
+              {new Date(maxDate)
+                .toISOString()
+                .slice(0, period === "1M" ? 10 : 16)
+                .replace("T", " ")}
             </text>
           </svg>
           <ul className="grid grid-cols-2 gap-2 text-xs tnum">
@@ -171,20 +230,38 @@ function Performance({ rows }: { rows: MarketRow[] }) {
                 className={`flex justify-between rounded-lg bg-ink-850 p-2 ${tones[i]}`}
               >
                 <span>{l.name}</span>
-                <span>{l.points.at(-1)!.value.toFixed(2)}%</span>
+                <span>
+                  {l.points.at(-1)!.value.toFixed(2)}%
+                  {period !== "1M" ? (
+                    <small className="ml-1 text-[9px]">
+                      ({l.points.at(-1)!.date.slice(0, 10)})
+                    </small>
+                  ) : null}
+                </span>
               </li>
             ))}
           </ul>
         </>
       ) : (
         <p className="flex h-64 items-center justify-center text-sm text-fg-muted">
-          Comparison history unavailable. No sample prices displayed.
+          {loading
+            ? "Loading chart observations…"
+            : failed
+              ? "Chart request failed. Switch period or Refresh Markets to retry."
+              : "Comparison history unavailable. No sample prices displayed."}
         </p>
       )}
       <p className="mt-4 text-[10px] leading-relaxed text-fg-muted">
-        Daily observations may include an unfinished session. Exchanges close at
-        different times; holidays are not forward-filled. Price returns exclude
-        dividends and FX effects.
+        {period === "1D"
+          ? "Latest available trading session · 5-minute bars."
+          : period === "1W"
+            ? "Last 5 trading sessions · 30-minute bars."
+            : "Daily bars over one month."}{" "}
+        Axis times are UTC. Short views start each index at its own first bar;
+        session dates can differ and returns are not synchronized. Observations
+        may include an unfinished session. Exchanges close at different times;
+        holidays are not forward-filled. Price returns exclude dividends and FX
+        effects.
       </p>
     </section>
   );
@@ -299,7 +376,7 @@ export function MarketsWorkspace() {
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(260px,1fr)_minmax(420px,2fr)_minmax(260px,1fr)]">
             <Watchlist title="Global indices" rows={group("Global indices")} />
             <div className="space-y-4">
-              <Performance rows={data.rows} />
+              <Performance rows={data.rows} refreshKey={attempt} />
               <section className="rounded-xl border border-line bg-ink-800 p-5">
                 <h3 className="text-sm font-semibold text-fg">
                   US sector performance

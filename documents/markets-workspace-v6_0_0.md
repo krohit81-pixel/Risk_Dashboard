@@ -27,3 +27,9 @@ Adds India Sensex (alongside Nifty 50), Korea KOSPI, Shanghai Composite, Singapo
 ## Manual refresh
 
 Refresh Markets reloads both quote and headline endpoints without LLM calls. The quote refresh button is disabled during its request and the last data remains visible. Both endpoints use a 60-second revalidation cache to limit upstream traffic; cached responses may be returned while Next refreshes them in the background. Opening Markets or reloading the page also requests the feeds; no automatic polling is enabled. Editorial regeneration and scheduled editorial jobs remain separate.
+
+## v6.0.1 — Chart periods
+
+Adds 1D (latest available local exchange session, 5-minute bars) and 1W (last five trading sessions, 30-minute bars) alongside the default 1M daily-bar comparison. The two short views call a separate allowlisted `/api/markets/chart?period=1D|1W` endpoint for four indices, with 60-second caching, concurrent provider fetches and 7-second deadlines. Switching period fetches only chart data; Refresh Markets also refreshes the selected short chart. No LLM calls or changes to watchlist return periods.
+
+Intraday bar timestamps are retained rather than collapsed to a day. Short comparisons normalize each index from its own first available bar because Tokyo, London and US sessions need not overlap. Axis times are UTC; final session dates appear in the legend. This is not a synchronized cross-market return or previous-close daily return. 1M retains the common-date baseline. Missing observations are unavailable, not sampled or forward-filled; a closed exchange can show its last available session. Rapid period changes abort obsolete requests and pending data is not relabelled as the new period.

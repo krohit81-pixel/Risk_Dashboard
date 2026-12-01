@@ -109,7 +109,11 @@ export function emptyRow(item: Instrument): MarketRow {
     points: [],
   };
 }
-export function parseYahoo(item: Instrument, body: unknown): MarketRow {
+export function parseYahoo(
+  item: Instrument,
+  body: unknown,
+  intraday = false,
+): MarketRow {
   // Provider JSON is untrusted: validate every numeric observation and date before display.
   const r = (
     body as {
@@ -135,7 +139,9 @@ export function parseYahoo(item: Instrument, body: unknown): MarketRow {
       v > 0
     )
       points.push({
-        date: new Date(t * 1000).toISOString().slice(0, 10),
+        date: intraday
+          ? new Date(t * 1000).toISOString()
+          : new Date(t * 1000).toISOString().slice(0, 10),
         value: v,
       });
   }
@@ -150,7 +156,7 @@ export function parseYahoo(item: Instrument, body: unknown): MarketRow {
     ...item,
     value: latest.value,
     change: (latest.value / prior.value - 1) * 100,
-    observed: latest.date,
+    observed: latest.date.slice(0, 10),
     currency: typeof r?.meta?.currency === "string" ? r.meta.currency : "",
     points: clean,
   };
@@ -210,4 +216,18 @@ export function isStale(row: MarketRow, now = Date.now()) {
     !!row.observed &&
     now - Date.parse(row.observed + "T23:59:59Z") > 4 * 86400000
   );
+}
+
+/** Short windows compare each exchange from its own first available bar, not a shared instant. */
+export function sessionComparison(rows: MarketRow[]) {
+  return rows
+    .filter((row) => row.points.length >= 2)
+    .map((row) => ({
+      symbol: row.symbol,
+      name: row.name,
+      points: row.points.map((p) => ({
+        date: p.date,
+        value: (p.value / row.points[0].value - 1) * 100,
+      })),
+    }));
 }

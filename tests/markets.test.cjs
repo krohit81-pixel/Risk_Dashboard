@@ -90,3 +90,13 @@ test("universe has unique allowlisted symbols", () =>
     new Set(MARKET_UNIVERSE.map((r) => r.symbol)).size,
     MARKET_UNIVERSE.length,
   ));
+
+test('intraday parsing preserves multiple bars on the same day',()=>{
+ const row=parseYahoo(instrument,yahoo([100,101,102],[1735722000,1735722300,1735722600]),true);
+ assert.equal(row.points.length,3);assert.match(row.points[0].date,/T/);assert.equal(row.observed,'2025-01-01');
+});
+test('short comparisons normalize independent sessions without requiring overlapping exchange hours',()=>{
+ const a=parseYahoo(instrument,yahoo([100,101,102],[1735722000,1735722300,1735722600]),true);
+ const b=parseYahoo({...instrument,symbol:'NIKKEI'},yahoo([200,202,204],[1735690000,1735690300,1735690600]),true);
+ const lines=exportsObject.sessionComparison([a,b]);assert.equal(lines.length,2);for(const line of lines){assert.equal(line.points[0].value,0);assert.ok(Math.abs(line.points.at(-1).value-2)<1e-8);}
+});
