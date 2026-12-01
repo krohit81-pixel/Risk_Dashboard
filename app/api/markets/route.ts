@@ -51,7 +51,7 @@ const load = unstable_cache(
     return { fetchedISO: new Date().toISOString(), rows };
   },
   ["markets-workspace-v6"],
-  { revalidate: 900 },
+  { revalidate: 60 },
 );
 export async function GET() {
   try {

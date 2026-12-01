@@ -37,7 +37,7 @@ const load = unstable_cache(
     };
   },
   ["market-news-v6"],
-  { revalidate: 900 },
+  { revalidate: 60 },
 );
 export async function GET() {
   try {

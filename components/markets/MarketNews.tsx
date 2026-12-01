@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { MarketHeadline } from "@/lib/marketNews";
-export function MarketNews() {
+export function MarketNews({
+  refreshKey = 0,
+  onLoadingChange,
+}: {
+  refreshKey?: number;
+  onLoadingChange?: (loading: boolean) => void;
+}) {
   const [stories, setStories] = useState<MarketHeadline[] | null>(null),
     [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -10,7 +16,8 @@ export function MarketNews() {
     const load = () => {
       if (!desktop.matches) return;
       setFailed(false);
-      fetch("/api/markets/news", { signal: c.signal })
+      onLoadingChange?.(true);
+      fetch("/api/markets/news", { signal: c.signal, cache: "no-store" })
         .then((r) => {
           if (!r.ok) throw Error();
           return r.json();
@@ -18,15 +25,19 @@ export function MarketNews() {
         .then((d) => setStories(d.stories))
         .catch((e) => {
           if (e.name !== "AbortError") setFailed(true);
+        })
+        .finally(() => {
+          if (!c.signal.aborted) onLoadingChange?.(false);
         });
     };
     load();
     desktop.addEventListener("change", load);
     return () => {
       c.abort();
+      onLoadingChange?.(false);
       desktop.removeEventListener("change", load);
     };
-  }, []);
+  }, [refreshKey, onLoadingChange]);
   return (
     <section className="rounded-xl border border-line bg-ink-800 p-4">
       <div className="flex items-center justify-between gap-2">
@@ -36,7 +47,7 @@ export function MarketNews() {
         <span className="text-[10px] text-steel">RSS</span>
       </div>
       <p className="mt-2 text-[10px] leading-relaxed text-fg-muted">
-        Up to 5 recent headlines · CNBC / Yahoo Finance · cached 15 min · source
+        Up to 5 recent headlines · CNBC / Yahoo Finance · cached 1 min · source
         reporting, separate from AI briefing
       </p>
       {failed || stories?.length === 0 ? (

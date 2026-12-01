@@ -192,7 +192,9 @@ function Performance({ rows }: { rows: MarketRow[] }) {
 export function MarketsWorkspace() {
   const [data, setData] = useState<MarketsPayload | null>(null),
     [error, setError] = useState(false),
-    [attempt, setAttempt] = useState(0);
+    [attempt, setAttempt] = useState(0),
+    [refreshing, setRefreshing] = useState(false),
+    [newsRefreshing, setNewsRefreshing] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     // Preserve the compact mobile experience without downloading the desktop feed.
@@ -200,6 +202,7 @@ export function MarketsWorkspace() {
     const load = () => {
       if (!desktop.matches) return;
       setError(false);
+      setRefreshing(true);
       fetch("/api/markets", { signal: controller.signal, cache: "no-store" })
         .then((r) => {
           if (!r.ok) throw Error();
@@ -208,6 +211,9 @@ export function MarketsWorkspace() {
         .then(setData)
         .catch((e) => {
           if (e.name !== "AbortError") setError(true);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setRefreshing(false);
         });
     };
     load();
@@ -234,16 +240,30 @@ export function MarketsWorkspace() {
             editorial briefing.
           </p>
         </div>
-        <span className="rounded-full border border-line px-3 py-1.5 text-[10px] text-fg-muted">
-          {data
-            ? `Feed fetched ${new Date(data.fetchedISO).toLocaleString()}`
-            : "Connecting to sources…"}
-        </span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setAttempt((a) => a + 1)}
+            disabled={refreshing || newsRefreshing}
+            aria-busy={refreshing || newsRefreshing}
+            className="rounded-lg border border-steel/40 bg-steel/10 px-3 py-2 text-xs font-medium text-steel disabled:opacity-50"
+          >
+            {refreshing || newsRefreshing ? "Refreshing…" : "↻ Refresh Markets"}
+          </button>
+          <span
+            role="status"
+            className="rounded-full border border-line px-3 py-1.5 text-[10px] text-fg-muted"
+          >
+            {data
+              ? `Feed fetched ${new Date(data.fetchedISO).toLocaleString()}`
+              : "Connecting to sources…"}
+          </span>
+        </div>
       </div>
       <div className="rounded-lg border border-line bg-ink-850 px-4 py-2 text-[11px] leading-relaxed text-fg-muted">
-        Yahoo Finance · FRED · cached for 15 minutes · observation dates shown
-        per row · stale after 4 calendar days. Green / red means price up /
-        down, not risk good / bad. FRED changes are basis points.
+        Yahoo Finance · FRED · cached for up to 1 minute · observation dates
+        shown per row · stale after 4 calendar days. Green / red means price up
+        / down, not risk good / bad. FRED changes are basis points.
       </div>
       {error ? (
         <div
@@ -312,7 +332,10 @@ export function MarketsWorkspace() {
                 title="FX, commodities & volatility"
                 rows={group("FX & commodities")}
               />
-              <MarketNews />
+              <MarketNews
+                refreshKey={attempt}
+                onLoadingChange={setNewsRefreshing}
+              />
             </div>
           </div>
           <div className="grid items-start gap-4 lg:grid-cols-3">

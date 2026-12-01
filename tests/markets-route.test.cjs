@@ -29,7 +29,7 @@ function route(fetch, env = {}) {
       if (name === "next/cache")
         return {
           unstable_cache: (fn, keys, config) => {
-            assert.equal(config.revalidate, 900);
+            assert.equal(config.revalidate, 60);
             return fn;
           },
         };
