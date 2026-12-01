@@ -100,3 +100,6 @@ test('short comparisons normalize independent sessions without requiring overlap
  const b=parseYahoo({...instrument,symbol:'NIKKEI'},yahoo([200,202,204],[1735690000,1735690300,1735690600]),true);
  const lines=exportsObject.sessionComparison([a,b]);assert.equal(lines.length,2);for(const line of lines){assert.equal(line.points[0].value,0);assert.ok(Math.abs(line.points.at(-1).value-2)<1e-8);}
 });
+
+test('YTD includes the first trading-day move from the prior-year close',()=>{const row={...instrument,points:[{date:'2024-12-31',value:100},{date:'2025-01-02',value:110},{date:'2025-01-03',value:115}]};const result=exportsObject.yearToDateComparison([row],2025);assert.equal(result.length,1);assert.ok(Math.abs(result[0].points[0].value-10)<1e-8);assert.equal(exportsObject.yearToDateComparison([{...row,points:row.points.slice(1)}],2025).length,0);});
+test('requested global bank listings are all present once',()=>{for(const symbol of ['UBS','BCS','MUFG','SMFG','NMR'])assert.equal(MARKET_UNIVERSE.filter(r=>r.symbol===symbol&&r.group==='Bank watch').length,1);});

@@ -71,6 +71,11 @@ export const MARKET_UNIVERSE: Instrument[] = [
     ["GS", "Goldman Sachs"],
     ["MS", "Morgan Stanley"],
     ["MFG", "Mizuho ADR"],
+    ["UBS", "UBS"],
+    ["BCS", "Barclays ADR"],
+    ["MUFG", "MUFG ADR"],
+    ["SMFG", "SMBC Group ADR"],
+    ["NMR", "Nomura ADR"],
   ]),
   ...instruments("FX & commodities", [
     ["JPY=X", "USD / JPY"],
@@ -230,4 +235,30 @@ export function sessionComparison(rows: MarketRow[]) {
         value: (p.value / row.points[0].value - 1) * 100,
       })),
     }));
+}
+
+/** True YTD price returns use each index’s final observation before January 1. */
+export function yearToDateComparison(
+  rows: MarketRow[],
+  year = new Date().getUTCFullYear(),
+) {
+  const start = `${year}-01-01`;
+  return rows.flatMap((row) => {
+    const base = row.points.filter((p) => p.date < start).at(-1);
+    const points = row.points.filter(
+      (p) => p.date >= start && p.date < `${year + 1}-01-01`,
+    );
+    return base && points.length >= 1
+      ? [
+          {
+            symbol: row.symbol,
+            name: row.name,
+            points: points.map((p) => ({
+              date: p.date,
+              value: (p.value / base.value - 1) * 100,
+            })),
+          },
+        ]
+      : [];
+  });
 }

@@ -3,10 +3,16 @@ import { unstable_cache } from "next/cache";
 import { MARKET_UNIVERSE, parseYahoo, emptyRow } from "@/lib/marketWorkspace";
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
+const periods = {
+  "1D": ["1d", "5m"],
+  "1W": ["5d", "30m"],
+  "3M": ["3mo", "1d"],
+  "6M": ["6mo", "1d"],
+  YTD: ["1y", "1d"],
+} as const;
 const load = unstable_cache(
-  async (period: "1D" | "1W") => {
-    const range = period === "1D" ? "1d" : "5d",
-      interval = period === "1D" ? "5m" : "30m";
+  async (period: keyof typeof periods) => {
+    const [range, interval] = periods[period];
     const rows = await Promise.all(
       MARKET_UNIVERSE.filter((item) =>
         ["^GSPC", "^IXIC", "^FTSE", "^N225"].includes(item.symbol),
@@ -24,7 +30,7 @@ const load = unstable_cache(
             },
           );
           if (!response.ok) throw Error();
-          return parseYahoo(item, await response.json(), true);
+          return parseYahoo(item, await response.json(), interval !== "1d");
         } catch {
           console.warn(`[markets-chart] ${item.symbol}: unavailable`);
           return emptyRow(item);
@@ -38,10 +44,13 @@ const load = unstable_cache(
 );
 export async function GET(request: Request) {
   const period = new URL(request.url).searchParams.get("period");
-  if (period !== "1D" && period !== "1W")
-    return NextResponse.json({ error: "Choose 1D or 1W" }, { status: 400 });
+  if (!period || !Object.prototype.hasOwnProperty.call(periods, period))
+    return NextResponse.json(
+      { error: "Choose 1D, 1W, 3M, 6M or YTD" },
+      { status: 400 },
+    );
   try {
-    return NextResponse.json(await load(period), {
+    return NextResponse.json(await load(period as keyof typeof periods), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch {
