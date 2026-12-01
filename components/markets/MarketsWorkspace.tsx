@@ -15,6 +15,7 @@ const changeText = (row: MarketRow) =>
     ? "—"
     : `${row.change > 0 ? "+" : ""}${row.change.toFixed(2)}${row.source === "FRED" ? " bp" : "%"}`;
 function Watchlist({ title, rows }: { title: string; rows: MarketRow[] }) {
+  const [expanded, setExpanded] = useState(false);
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-ink-800">
       <h3 className="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wider text-fg">
@@ -23,19 +24,25 @@ function Watchlist({ title, rows }: { title: string; rows: MarketRow[] }) {
       <table className="w-full text-xs tnum">
         <thead className="text-2xs text-fg-muted">
           <tr>
-            <th className="px-4 py-2 text-left font-normal">
+            <th className="px-3 py-2 text-left font-normal sm:px-4">
               Instrument / as of UTC
             </th>
             <th className="py-2 text-right font-normal">Latest</th>
-            <th className="px-4 py-2 text-right font-normal">Δ obs.</th>
+            <th className="px-3 py-2 text-right font-normal sm:px-4">Δ obs.</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.symbol} className="border-t border-line-soft">
-              <th scope="row" className="px-4 py-2.5 text-left font-normal">
+          {rows.map((row, index) => (
+            <tr
+              key={row.symbol}
+              className={`border-t border-line-soft ${!expanded && index >= 5 ? "hidden xl:table-row" : ""}`}
+            >
+              <th
+                scope="row"
+                className="px-3 py-2.5 text-left font-normal sm:px-4"
+              >
                 <a
-                  className="text-fg hover:underline"
+                  className="inline-block py-1 text-fg hover:underline"
                   href={
                     row.source === "FRED"
                       ? `https://fred.stlouisfed.org/series/${row.symbol}`
@@ -53,7 +60,7 @@ function Watchlist({ title, rows }: { title: string; rows: MarketRow[] }) {
                   {row.currency ? ` · ${row.currency}` : ""}
                 </span>
               </th>
-              <td className="text-right text-fg">
+              <td className="whitespace-nowrap text-right text-fg">
                 {row.value === null
                   ? "—"
                   : row.value.toLocaleString(undefined, {
@@ -61,7 +68,7 @@ function Watchlist({ title, rows }: { title: string; rows: MarketRow[] }) {
                     })}
               </td>
               <td
-                className={`px-4 text-right ${row.change === null || row.change === 0 ? "text-fg-muted" : row.change > 0 ? "text-calm" : "text-stress"}`}
+                className={`whitespace-nowrap px-3 text-right sm:px-4 ${row.change === null || row.change === 0 ? "text-fg-muted" : row.change > 0 ? "text-calm" : "text-stress"}`}
               >
                 {changeText(row)}
               </td>
@@ -69,6 +76,16 @@ function Watchlist({ title, rows }: { title: string; rows: MarketRow[] }) {
           ))}
         </tbody>
       </table>
+      {rows.length > 5 ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="min-h-[44px] w-full border-t border-line px-4 text-left text-xs font-medium text-steel xl:hidden"
+        >
+          {expanded ? "Show fewer" : `View all ${rows.length} instruments`}
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -79,6 +96,16 @@ function Performance({
   rows: MarketRow[];
   refreshKey: number;
 }) {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const chartWidth = compact ? 360 : 720;
+  const rightEdge = chartWidth - 28;
   const [period, setPeriod] = useState<"1D" | "1W" | "1M">("1M");
   const [shortData, setShortData] = useState<{
     period: string;
@@ -122,11 +149,13 @@ function Performance({
     hi = Math.max(1, ...values),
     span = hi - lo;
   const x = (date: string) =>
-    52 + ((Date.parse(date) - minDate) / Math.max(1, maxDate - minDate)) * 640;
+    52 +
+    ((Date.parse(date) - minDate) / Math.max(1, maxDate - minDate)) *
+      (rightEdge - 52);
   const y = (v: number) => 25 + ((hi - v) / span) * 210;
   return (
     <section className="rounded-xl border border-line bg-ink-800 p-5">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="font-semibold text-fg">Global equity performance</h3>
           <p className="mt-1 text-xs text-fg-muted">
@@ -147,7 +176,7 @@ function Performance({
               type="button"
               aria-pressed={period === p}
               onClick={() => setPeriod(p)}
-              className={`rounded px-2 py-1 text-xs ${period === p ? "bg-steel/15 text-steel" : "text-fg-muted hover:text-fg"}`}
+              className={`min-h-[44px] min-w-[48px] rounded px-3 py-2 text-xs ${period === p ? "bg-steel/15 text-steel" : "text-fg-muted hover:text-fg"}`}
             >
               {p}
             </button>
@@ -157,7 +186,7 @@ function Performance({
       {pts.length ? (
         <>
           <svg
-            viewBox="0 0 720 275"
+            viewBox={`0 0 ${chartWidth} 275`}
             role="img"
             aria-label={`${period} relative performance of available global indices. End returns are listed below.`}
             className="mt-5 w-full"
@@ -168,7 +197,7 @@ function Performance({
                 <g key={i}>
                   <line
                     x1="52"
-                    x2="692"
+                    x2={rightEdge}
                     y1={y(v)}
                     y2={y(v)}
                     stroke="rgb(var(--line))"
@@ -186,7 +215,7 @@ function Performance({
             })}
             <line
               x1="52"
-              x2="692"
+              x2={rightEdge}
               y1={y(0)}
               y2={y(0)}
               stroke="rgb(var(--fg-muted))"
@@ -207,11 +236,14 @@ function Performance({
             <text x="52" y="266" fill="rgb(var(--fg-muted))" fontSize="11">
               {new Date(minDate)
                 .toISOString()
-                .slice(0, period === "1M" ? 10 : 16)
+                .slice(
+                  period === "1M" || !compact ? 0 : 11,
+                  period === "1M" ? 10 : 16,
+                )
                 .replace("T", " ")}
             </text>
             <text
-              x="692"
+              x={rightEdge}
               y="266"
               textAnchor="end"
               fill="rgb(var(--fg-muted))"
@@ -219,7 +251,10 @@ function Performance({
             >
               {new Date(maxDate)
                 .toISOString()
-                .slice(0, period === "1M" ? 10 : 16)
+                .slice(
+                  period === "1M" || !compact ? 0 : 11,
+                  period === "1M" ? 10 : 16,
+                )
                 .replace("T", " ")}
             </text>
           </svg>
@@ -227,13 +262,13 @@ function Performance({
             {lines.map((l, i) => (
               <li
                 key={l.symbol}
-                className={`flex justify-between rounded-lg bg-ink-850 p-2 ${tones[i]}`}
+                className={`flex min-w-0 flex-col justify-between gap-1 rounded-lg bg-ink-850 p-2 sm:flex-row sm:flex-wrap ${tones[i]}`}
               >
                 <span>{l.name}</span>
                 <span>
                   {l.points.at(-1)!.value.toFixed(2)}%
                   {period !== "1M" ? (
-                    <small className="ml-1 text-[9px]">
+                    <small className="block text-[9px] sm:ml-1 sm:inline">
                       ({l.points.at(-1)!.date.slice(0, 10)})
                     </small>
                   ) : null}
@@ -274,10 +309,7 @@ export function MarketsWorkspace() {
     [newsRefreshing, setNewsRefreshing] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    // Preserve the compact mobile experience without downloading the desktop feed.
-    const desktop = window.matchMedia("(min-width: 1280px)");
     const load = () => {
-      if (!desktop.matches) return;
       setError(false);
       setRefreshing(true);
       fetch("/api/markets", { signal: controller.signal, cache: "no-store" })
@@ -294,16 +326,14 @@ export function MarketsWorkspace() {
         });
     };
     load();
-    desktop.addEventListener("change", load);
     return () => {
       controller.abort();
-      desktop.removeEventListener("change", load);
     };
   }, [attempt]);
   const group = (g: MarketGroup) =>
     data?.rows.filter((r) => r.group === g) ?? [];
   return (
-    <div className="mb-6 hidden space-y-4 xl:block">
+    <div className="mb-6 min-w-0 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] uppercase tracking-[0.2em] text-steel">
@@ -317,13 +347,13 @@ export function MarketsWorkspace() {
             editorial briefing.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
           <button
             type="button"
             onClick={() => setAttempt((a) => a + 1)}
             disabled={refreshing || newsRefreshing}
             aria-busy={refreshing || newsRefreshing}
-            className="rounded-lg border border-steel/40 bg-steel/10 px-3 py-2 text-xs font-medium text-steel disabled:opacity-50"
+            className="min-h-[44px] rounded-lg border border-steel/40 bg-steel/10 px-3 py-2 text-xs font-medium text-steel disabled:opacity-50"
           >
             {refreshing || newsRefreshing ? "Refreshing…" : "↻ Refresh Markets"}
           </button>
@@ -374,8 +404,13 @@ export function MarketsWorkspace() {
             </p>
           ) : null}
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(260px,1fr)_minmax(420px,2fr)_minmax(260px,1fr)]">
-            <Watchlist title="Global indices" rows={group("Global indices")} />
-            <div className="space-y-4">
+            <div className="order-2 min-w-0 xl:order-1">
+              <Watchlist
+                title="Global indices"
+                rows={group("Global indices")}
+              />
+            </div>
+            <div className="order-1 min-w-0 space-y-4 xl:order-2">
               <Performance rows={data.rows} refreshKey={attempt} />
               <section className="rounded-xl border border-line bg-ink-800 p-5">
                 <h3 className="text-sm font-semibold text-fg">
@@ -385,7 +420,7 @@ export function MarketsWorkspace() {
                   ETF proxies · latest vs prior observation · not a risk heat
                   map
                 </p>
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4">
                   {group("US sector ETFs").map((r) => (
                     <div
                       key={r.symbol}
@@ -404,7 +439,7 @@ export function MarketsWorkspace() {
                 </div>
               </section>
             </div>
-            <div className="space-y-4">
+            <div className="order-3 min-w-0 space-y-4">
               <Watchlist
                 title="FX, commodities & volatility"
                 rows={group("FX & commodities")}

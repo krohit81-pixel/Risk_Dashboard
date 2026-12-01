@@ -12,9 +12,7 @@ export function MarketNews({
     [failed, setFailed] = useState(false);
   useEffect(() => {
     const c = new AbortController();
-    const desktop = window.matchMedia("(min-width: 1280px)");
     const load = () => {
-      if (!desktop.matches) return;
       setFailed(false);
       onLoadingChange?.(true);
       fetch("/api/markets/news", { signal: c.signal, cache: "no-store" })
@@ -31,11 +29,9 @@ export function MarketNews({
         });
     };
     load();
-    desktop.addEventListener("change", load);
     return () => {
       c.abort();
       onLoadingChange?.(false);
-      desktop.removeEventListener("change", load);
     };
   }, [refreshKey, onLoadingChange]);
   return (
@@ -66,7 +62,7 @@ export function MarketNews({
                 href={s.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-medium leading-relaxed text-fg hover:text-steel hover:underline"
+                className="inline-block min-h-[44px] py-1 text-sm font-medium leading-relaxed text-fg hover:text-steel hover:underline"
               >
                 {s.title} ↗
               </a>
