@@ -21,16 +21,16 @@ function JapanCard({ ind }: { ind: Indicator }) {
         </span>
         {!ind.live ? <SampleTag /> : null}
       </div>
-      <div className="mt-1.5 flex items-end justify-between gap-2">
+      <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
         <span className="tnum text-xl font-bold tracking-tight text-fg">
           {fmtValue(ind.value, ind)}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Sparkline data={ind.history} riskUpIsBad={ind.riskUpIsBad} />
           <TrendArrow trend={ind.trend} riskUpIsBad={ind.riskUpIsBad} className="text-sm" />
         </div>
       </div>
-      <div className="mt-0.5 flex items-center justify-between text-2xs">
+      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-2xs">
         <span className="tnum text-fg-faint">prev {fmtValue(ind.previous, ind)}</span>
         <span className={`tnum font-medium ${chgColor}`}>
           {chg.text} <span className="text-fg-faint">· {ind.cadence}</span>
