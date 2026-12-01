@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { DashboardData } from "@/lib/types";
 import { relativeTime } from "@/lib/format";
 import { APP_VERSION } from "@/lib/version";
+import { MarketsWorkspace } from "@/components/markets/MarketsWorkspace";
 import { MorningBrief } from "@/components/MorningBrief";
 import { TopDevelopments } from "@/components/TopDevelopments";
 import { MarketsRiskThemes } from "@/components/MarketsRiskThemes";
@@ -46,6 +47,7 @@ import type { UserConcept } from "@/lib/userConcepts";
 // `<main>`, so a mismatch here would visually misalign the tab bar from the content edges.
 // `ConceptLibrary.tsx`'s full-screen overlay duplicates this string for the same reason (can't
 // import a const across the client-component boundary usefully here) — keep both in sync.
+const MARKETS_SHELL_WIDTH = "max-w-app md:max-w-2xl lg:max-w-4xl xl:max-w-[1600px]";
 const SHELL_WIDTH = "max-w-app md:max-w-2xl lg:max-w-4xl xl:max-w-5xl";
 
 export default function Page() {
@@ -220,7 +222,7 @@ export default function Page() {
   }, [earningsRegenState, loadRuns]);
 
   return (
-    <main className={`mx-auto min-h-screen w-full ${SHELL_WIDTH}`}>
+    <main className={`mx-auto min-h-screen w-full ${tab === "markets" ? MARKETS_SHELL_WIDTH : SHELL_WIDTH}`}>
       {/* Sticky compact header */}
       <header className="safe-top sticky top-0 z-20 border-b border-line bg-ink-900/85 backdrop-blur-md">
         <div className="flex items-center justify-between px-5 py-3">
@@ -361,6 +363,8 @@ export default function Page() {
             {/* ===== MARKETS ===== */}
             {tab === "markets" ? (
               <>
+                <MarketsWorkspace />
+                <p className="mb-3 text-xs text-fg-muted">Detailed indicators & editorial context · existing indicators may include labelled sample data when sources are unavailable.</p>
                 <CollapsibleSection id="crodash" n="01" title="Key CRO Dashboard" hint="live indicators" defaultOpen>
                   <CroDashboard indicators={data.indicators} />
                 </CollapsibleSection>
@@ -531,7 +535,7 @@ export default function Page() {
 
       {/* ===== bottom tab bar ===== */}
       {data ? (
-        <nav className={`safe-bottom-nav fixed inset-x-0 bottom-0 z-30 mx-auto flex ${SHELL_WIDTH} border-t border-line bg-ink-900/95 backdrop-blur-md`}>
+        <nav className={`safe-bottom-nav fixed inset-x-0 bottom-0 z-30 mx-auto flex ${tab === "markets" ? MARKETS_SHELL_WIDTH : SHELL_WIDTH} border-t border-line bg-ink-900/95 backdrop-blur-md`}>
           {([
             ["today", "Home", HomeIcon],
             ["markets", "Markets", MarketsIcon],

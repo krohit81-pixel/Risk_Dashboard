@@ -1,0 +1,92 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const ts = require("typescript");
+const exportsObject = {};
+vm.runInNewContext(
+  ts.transpileModule(fs.readFileSync("lib/marketWorkspace.ts", "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText,
+  { exports: exportsObject, Date, Map, Number },
+);
+const { parseYahoo, parseFred, comparison, isStale, MARKET_UNIVERSE } =
+  exportsObject;
+const instrument = MARKET_UNIVERSE[0];
+function yahoo(closes, dates = [1735689600, 1735776000, 1735862400]) {
+  return {
+    chart: {
+      result: [
+        {
+          timestamp: dates,
+          meta: { currency: "USD" },
+          indicators: { quote: [{ close: closes }] },
+        },
+      ],
+    },
+  };
+}
+test("unchanged latest price remains a zero move, not an older baseline", () => {
+  const row = parseYahoo(instrument, yahoo([90, 100, 100]));
+  assert.equal(row.change, 0);
+  assert.equal(row.value, 100);
+  assert.equal(row.observed, "2025-01-03");
+});
+test("invalid and missing observations never become invented prices", () => {
+  for (const body of [
+    null,
+    {},
+    yahoo([null, NaN, Infinity]),
+    yahoo([0, -1, null]),
+  ])
+    assert.equal(parseYahoo(instrument, body).value, null);
+  const row = parseYahoo(instrument, yahoo([100, null, 110]));
+  assert.equal(row.points.length, 2);
+  assert.ok(Math.abs(row.change - 10) < 1e-8);
+});
+test("FRED gaps are removed and differences converted from percentage points to basis points", () => {
+  const row = parseFred(
+    { ...instrument, source: "FRED" },
+    {
+      observations: [
+        { date: "2025-01-03", value: "4.20" },
+        { date: "2025-01-02", value: "." },
+        { date: "2025-01-01", value: "4.10" },
+      ],
+    },
+  );
+  assert.ok(Math.abs(row.change - 10) < 1e-8);
+  assert.equal(row.observed, "2025-01-03");
+  assert.equal(parseFred(instrument, {}).value, null);
+});
+test("comparisons use shared dates, never array-position alignment or holiday forward filling", () => {
+  const a = parseYahoo(instrument, yahoo([100, 110, 120]));
+  const b = {
+    ...a,
+    symbol: "B",
+    points: [
+      { date: "2025-01-02", value: 200 },
+      { date: "2025-01-04", value: 220 },
+    ],
+  };
+  const lines = comparison([a, b]);
+  assert.equal(lines[0].points[0].date, "2025-01-02");
+  assert.equal(lines[0].points[0].value, 0);
+  assert.equal(lines[1].points.length, 2);
+  assert.equal(lines[1].points[1].date, "2025-01-04");
+  assert.equal(comparison([]).length, 0);
+});
+test("stale detection allows weekends but flags old observations", () => {
+  const r = { observed: "2025-01-03" };
+  assert.equal(isStale(r, Date.parse("2025-01-06")), false);
+  assert.equal(isStale(r, Date.parse("2025-01-09")), true);
+  assert.equal(isStale({ observed: null }), false);
+});
+test("universe has unique allowlisted symbols", () =>
+  assert.equal(
+    new Set(MARKET_UNIVERSE.map((r) => r.symbol)).size,
+    MARKET_UNIVERSE.length,
+  ));
