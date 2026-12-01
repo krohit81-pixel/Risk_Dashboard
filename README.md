@@ -1,3 +1,7 @@
+# v6 desktop Markets preview
+
+The first v6 increment adds a desktop Markets workspace with a fixed 1M chart, watchlists and sector ETF performance. See [implementation and data limitations](documents/markets-workspace-v6_0_0.md). Mobile retains the compact layout.
+
 # Risk Intelligence Dashboard
 
 A morning risk briefing for the CRO of a global bank. Answers one question:
