@@ -47,8 +47,8 @@ test("provider failures retain every allowlisted instrument as unavailable witho
   const r = await api.GET();
   assert.equal(r.status, 200);
   const d = await r.json();
-  assert.equal(calls, 33);
-  assert.equal(d.rows.length, 39);
+  assert.equal(calls, 39);
+  assert.equal(d.rows.length, 45);
   assert.ok(d.rows.every((r) => r.value === null && r.points.length === 0));
 });
 test("feed bounds provider concurrency and supports mixed source success", async () => {
@@ -82,5 +82,5 @@ test("feed bounds provider concurrency and supports mixed source success", async
   );
   const d = await (await api.GET()).json();
   assert.ok(max <= 8);
-  assert.equal(d.rows.filter((r) => r.value !== null).length, 39);
+  assert.equal(d.rows.filter((r) => r.value !== null).length, 45);
 });

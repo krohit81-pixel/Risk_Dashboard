@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { MarketNews } from "./MarketNews";
 import {
   comparison,
   isStale,
@@ -306,10 +307,13 @@ export function MarketsWorkspace() {
                 </div>
               </section>
             </div>
-            <Watchlist
-              title="FX, commodities & volatility"
-              rows={group("FX & commodities")}
-            />
+            <div className="space-y-4">
+              <Watchlist
+                title="FX, commodities & volatility"
+                rows={group("FX & commodities")}
+              />
+              <MarketNews />
+            </div>
           </div>
           <div className="grid items-start gap-4 lg:grid-cols-3">
             <Watchlist
