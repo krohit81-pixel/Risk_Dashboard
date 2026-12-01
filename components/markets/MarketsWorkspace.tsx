@@ -4,6 +4,7 @@ import { MarketNews } from "./MarketNews";
 import {
   comparison,
   sessionComparison,
+  yearToDateComparison,
   isStale,
   type MarketRow,
   type MarketsPayload,
@@ -106,7 +107,9 @@ function Performance({
   }, []);
   const chartWidth = compact ? 360 : 720;
   const rightEdge = chartWidth - 28;
-  const [period, setPeriod] = useState<"1D" | "1W" | "1M">("1M");
+  const [period, setPeriod] = useState<
+    "1D" | "1W" | "1M" | "3M" | "6M" | "YTD"
+  >("1M");
   const [shortData, setShortData] = useState<{
     period: string;
     rows: MarketRow[];
@@ -131,6 +134,7 @@ function Performance({
       });
     return () => controller.abort();
   }, [period, refreshKey]);
+  const intraday = period === "1D" || period === "1W";
   const loading = period !== "1M" && !failed && shortData?.period !== period;
   const lines =
     period === "1M"
@@ -139,7 +143,11 @@ function Performance({
             ["^GSPC", "^IXIC", "^FTSE", "^N225"].includes(r.symbol),
           ),
         )
-      : sessionComparison(shortData?.period === period ? shortData.rows : []);
+      : (period === "YTD"
+          ? yearToDateComparison
+          : intraday
+            ? sessionComparison
+            : comparison)(shortData?.period === period ? shortData.rows : []);
   const pts = lines.flatMap((l) => l.points),
     dates = pts.map((p) => Date.parse(p.date)),
     values = pts.map((p) => p.value);
@@ -160,17 +168,19 @@ function Performance({
           <h3 className="font-semibold text-fg">Global equity performance</h3>
           <p className="mt-1 text-xs text-fg-muted">
             Local-currency price returns ·{" "}
-            {period === "1M"
-              ? "common starting date"
-              : "each exchange’s own starting bar"}
+            {period === "YTD"
+              ? "since prior-year close"
+              : intraday
+                ? "each exchange’s own starting bar"
+                : "common starting date"}
           </p>
         </div>
         <div
           role="group"
           aria-label="Chart period"
-          className="flex rounded-md border border-line p-1"
+          className="grid grid-cols-3 rounded-md border border-line p-1 sm:flex sm:flex-wrap"
         >
-          {(["1D", "1W", "1M"] as const).map((p) => (
+          {(["1D", "1W", "1M", "3M", "6M", "YTD"] as const).map((p) => (
             <button
               key={p}
               type="button"
@@ -233,13 +243,22 @@ function Performance({
                 className={tones[i]}
               />
             ))}
+            {lines
+              .filter((line) => line.points.length === 1)
+              .map((line, i) => (
+                <circle
+                  key={line.symbol}
+                  cx={x(line.points[0].date)}
+                  cy={y(line.points[0].value)}
+                  r="3"
+                  fill="currentColor"
+                  className={tones[lines.indexOf(line)]}
+                />
+              ))}
             <text x="52" y="266" fill="rgb(var(--fg-muted))" fontSize="11">
               {new Date(minDate)
                 .toISOString()
-                .slice(
-                  period === "1M" || !compact ? 0 : 11,
-                  period === "1M" ? 10 : 16,
-                )
+                .slice(!intraday || !compact ? 0 : 11, !intraday ? 10 : 16)
                 .replace("T", " ")}
             </text>
             <text
@@ -251,10 +270,7 @@ function Performance({
             >
               {new Date(maxDate)
                 .toISOString()
-                .slice(
-                  period === "1M" || !compact ? 0 : 11,
-                  period === "1M" ? 10 : 16,
-                )
+                .slice(!intraday || !compact ? 0 : 11, !intraday ? 10 : 16)
                 .replace("T", " ")}
             </text>
           </svg>
@@ -267,7 +283,7 @@ function Performance({
                 <span>{l.name}</span>
                 <span>
                   {l.points.at(-1)!.value.toFixed(2)}%
-                  {period !== "1M" ? (
+                  {intraday ? (
                     <small className="block text-[9px] sm:ml-1 sm:inline">
                       ({l.points.at(-1)!.date.slice(0, 10)})
                     </small>
@@ -291,7 +307,13 @@ function Performance({
           ? "Latest available trading session · 5-minute bars."
           : period === "1W"
             ? "Last 5 trading sessions · 30-minute bars."
-            : "Daily bars over one month."}{" "}
+            : period === "3M"
+              ? "Daily bars over three months."
+              : period === "6M"
+                ? "Daily bars over six months."
+                : period === "YTD"
+                  ? "Daily bars since January 1; returns include the first trading day’s move from the prior-year close. A missing prior-year close makes the series unavailable."
+                  : "Daily bars over one month."}{" "}
         Axis times are UTC. Short views start each index at its own first bar;
         session dates can differ and returns are not synchronized. Observations
         may include an unfinished session. Exchanges close at different times;
