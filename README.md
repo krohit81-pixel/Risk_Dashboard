@@ -1,3 +1,7 @@
+# v6.1.0 — FRED macro risk preview
+
+Adds durable published macro history, transparent risk screens, Treasury curve comparisons and cross-asset drill-downs within Markets. See [assessment, methodology and rollout dependencies](documents/fred-macro-risk-v6_1_0.md). Production FRED key is already configured; browser refresh makes no new FRED/LLM calls for this module.
+
 # v6 desktop Markets preview
 
 The first v6 increment adds a desktop Markets workspace with a fixed 1M chart, watchlists and sector ETF performance. See [implementation and data limitations](documents/markets-workspace-v6_0_0.md). Mobile retains the compact layout.

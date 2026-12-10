@@ -697,3 +697,7 @@ Daily Risk Brief: `DAILY_BRIEF_ENABLED` (must be exactly `true`), `DAILY_BRIEF_R
 - No icon library is installed; the app deliberately uses either plain unicode/emoji or small
   inline `currentColor` SVGs (`components/shared/NavIcons.tsx`) so nav/badge colors stay
   monochrome and theme-aware without a dependency.
+
+## v6.1.0 — FRED macro history
+
+See `documents/fred-macro-risk-v6_1_0.md` for the Dec 10 assessment, series/licence catalogue, schema, sync and analytics methodology. Macro UI loads only within Markets via a dynamic chunk. New history lives in the existing `risk_dashboard` Supabase schema. Browser reads and Refresh Markets never call FRED or LLMs for this module; the fail-closed bearer-authenticated `/api/cron/fred` handles bounded, frequency-aware syncs. Restricted ICE/S&P history is disabled by default. Scheduled editorial receives dated stored macro facts in its existing LLM call, without extra per-refresh generation.

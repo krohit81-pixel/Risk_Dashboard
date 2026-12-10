@@ -22,6 +22,7 @@ function route(fetch, env = {}) {
     fetch,
     require(name) {
       if (name === "@/lib/marketWorkspace") return market;
+      if (name === "@/lib/macro/store") return {storedMarketRow:async()=>null};
       if (name === "next/server")
         return {
           NextResponse: { json: (body, init) => Response.json(body, init) },

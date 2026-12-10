@@ -1,3 +1,4 @@
+import { macroEditorialContext } from "./macro/service";
 // lib/snapshotEngine.ts
 // Builds an EditorialSnapshot. The cron calls generateSnapshot() (which may use
 // live news + LLM). The dashboard read path uses curatedSnapshot() as a seed and
@@ -217,8 +218,12 @@ async function interpretClusters(
     ? `,\n  "japanAsia": { "horizon", "narrative", "mizuho" (3 strings), "lens": {"kind","question"}, "signals" (3-5 strings), "questions" (3 strings), "whatToUnderstand", "source", "confidence", "interpretation": true }`
     : "";
 
-  const user = `${opts.sharpen ? `IMPORTANT: a previous attempt under-produced. You have ${clusterCount} clusters — return ONE theme per cluster (${clusterCount} themes, all expanded). Do NOT collapse multiple clusters into a single theme.\n\n` : ""}Story clusters (interpret ONLY these — do not add facts):
+  const user = `${opts.sharpen ? `IMPORTANT: a previous attempt under-produced. You have ${clusterCount} clusters — return ONE theme per cluster (${clusterCount} themes, all expanded). Do NOT collapse multiple clusters into a single theme.\n\n` : ""}Story clusters and supplementary dated macro facts (interpret ONLY supplied sources — do not add facts):
 ${JSON.stringify(payload, null, 2)}
+
+Supplementary dated macro facts (FRED):
+${await macroEditorialContext()}
+Distinguish observed facts from inferred explanations. Label possible drivers as hypotheses; do not claim causality from coincident moves. This context is frozen with this scheduled editorial run.
 
 Return ONE JSON object with this exact shape (no prose outside the JSON):
 {
@@ -417,6 +422,10 @@ async function explainThemes(themes: CroTheme[]): Promise<void> {
 
   const user = `Themes (re-express ONLY these points):
 ${JSON.stringify(payload, null, 2)}
+
+Supplementary dated macro facts (FRED):
+${await macroEditorialContext()}
+Distinguish observed facts from inferred explanations. Label possible drivers as hypotheses; do not claim causality from coincident moves. This context is frozen with this scheduled editorial run.
 
 Return ONE JSON object:
 { "explain": [ { "i": <index>, "headline": "<one-line plain-English summary of the theme>",

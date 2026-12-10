@@ -1,5 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+const MacroRiskWorkspace = dynamic(
+  () => import("./MacroRiskWorkspace").then((m) => m.MacroRiskWorkspace),
+  {
+    ssr: false,
+    loading: () => (
+      <p className="py-4 text-xs text-fg-muted">Loading macro analytics…</p>
+    ),
+  },
+);
 import { MarketNews } from "./MarketNews";
 import {
   comparison,
@@ -514,6 +524,7 @@ export function MarketsWorkspace() {
           </div>
         </>
       )}
+      <MacroRiskWorkspace refreshKey={attempt} />
     </div>
   );
 }
