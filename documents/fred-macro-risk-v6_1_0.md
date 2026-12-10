@@ -100,3 +100,9 @@ The first preview was rejected by Vercel Hobby for subdaily cron frequency. The 
 ### Live preview API verification
 
 The Supabase-backed preview returned HTTP 200 for the overview (24 configured, 20 available), DGS5 history (2,607 records) and WALCL history (521 records). Restricted HY history returned 403; unauthenticated sync returned 401. The preview has no FRED key and still reads persistent history successfully. API payloads do not expose internal lease tokens. Funding basis was computed from exact same-date SOFR/EFFR observations. Basis-point calculations round to eight decimal places before threshold tests to avoid binary floating-point misclassification at exact 10/20 bp boundaries.
+
+## v6.1.1 — Plain-language explanations
+
+The observed/interpretation panel now uses per-indicator `explainMacro()` text: What changed, What it means, and an expandable Why flagged & what to watch section. Signed yield gaps are expressed in percentage points, a positive curve is not called inverted, VIX describes implied price swings rather than a directional forecast, and a below-zero NFCI is still described as looser than its long-run average even if it rose during the week. Warning labels apply to an indicator’s rules, not the whole market or bank. No network/model calls are made by the explanation helper and no scoring or source-data logic changed. Missing comparisons and stale facts remain explicit.
+
+Validation: 49 Node tests, TypeScript and production build passed, including six explanation tests; browser checks passed at 320–1440 in light/dark with the screenshot’s three cases and expandable explanations. Local populated views use test fixtures.

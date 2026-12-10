@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { explainMacro } from "@/lib/macro/explanations";
 import { MACRO_CATALOG } from "@/lib/macro/catalog";
 import {
   DEFAULT_THRESHOLDS,
@@ -544,30 +545,38 @@ export function MacroRiskWorkspace({
             <h3 className="font-semibold text-fg">
               Observed facts & monitoring questions
             </h3>
+            <p className="mt-2 text-xs leading-relaxed text-fg-muted">
+              Flags compare each indicator with its history. “Stressed” does not
+              mean the whole market or bank is in distress.
+            </p>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
-              {alerts.map((row) => (
-                <div key={row.config.id} className="text-xs leading-relaxed">
-                  <p className="text-fg">
-                    <strong>Observed:</strong> {row.config.name} was{" "}
-                    {number(row.latest?.value)} {row.config.unit} on{" "}
-                    {row.latest?.date}; weekly movement{" "}
-                    {number(row.changes.W?.value)} {changeUnit(row)}.
-                  </p>
-                  <p className="mt-1 text-fg-muted">
-                    <strong>Interpretation:</strong> the configured screen
-                    flagged {row.signal.state.toLowerCase()} conditions. Check
-                    position sensitivities, liquidity and corroborating series
-                    before attributing a driver or taking action.
-                  </p>
-                </div>
-              ))}
+              {alerts.map((row) => {
+                const explanation = explainMacro(row);
+                return (
+                  <div key={row.config.id} className="text-xs leading-relaxed">
+                    <p className="text-fg">
+                      <strong>What changed:</strong> {explanation.observed}
+                    </p>
+                    <p className="mt-2 text-fg-muted">
+                      <strong>What it means:</strong> {explanation.meaning}
+                    </p>
+                    <details className="mt-1 text-fg-muted">
+                      <summary className="min-h-[44px] cursor-pointer py-3 text-steel">
+                        Why flagged & what to watch
+                      </summary>
+                      <p>{explanation.flag}</p>
+                      <p className="mt-2">
+                        <strong>What to watch:</strong> {explanation.watch}
+                      </p>
+                    </details>
+                  </div>
+                );
+              })}
             </div>
             <p className="mt-3 text-xs text-fg-muted">
-              Monitor whether rate, funding and financial-condition changes
-              corroborate one another using the paired charts. Correlation is
-              not causal evidence. These are deterministic monitoring prompts;
-              scheduled AI editorial may use the same dated facts when it next
-              runs.
+              These notes explain the published readings, not the cause of a
+              market move. Check the dates and look for confirmation across
+              several indicators.
             </p>
           </section>
           <details className="rounded-xl border border-line bg-ink-800 p-4 text-xs text-fg-muted">
