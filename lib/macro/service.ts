@@ -3,6 +3,7 @@ import { supabaseAvailable } from "@/lib/supabase";
 import { MACRO_CATALOG } from "./catalog";
 import {
   align,
+  delta,
   summarize,
   DEFAULT_THRESHOLDS,
   type Thresholds,
@@ -63,13 +64,19 @@ export const getMacroOverview = unstable_cache(
       );
     const pairs = align(histories.SOFR ?? [], histories.EFFR ?? []),
       latest = pairs.at(-1);
-    const gap = latest ? (latest.a - latest.b) * 100 : null;
+    const gap = latest
+      ? delta(
+          MACRO_CATALOG.find((c) => c.id === "SOFR")!,
+          latest.a,
+          latest.b,
+        )
+      : null;
     const funding =
       gap === null
         ? null
         : {
             date: latest!.date,
-            stale: Date.now()-Date.parse(latest!.date)>7*86400000,
+            stale: Date.now() - Date.parse(latest!.date) > 7 * 86400000,
             value: gap,
             unit: "bp",
             state:

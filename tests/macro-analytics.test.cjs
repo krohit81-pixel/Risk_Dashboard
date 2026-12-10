@@ -172,3 +172,5 @@ test("curve refuses incomplete tenor dates and distant reference dates", () => {
     0,
   );
 });
+
+test('decimal rate boundaries include exactly 10/20 bp rather than dropping below thresholds in binary float arithmetic',()=>{assert.equal(a.delta(config('SOFR'),4.1,4),10);assert.equal(a.delta(config('DGS10'),4.2,4),20);const points=Array.from({length:80},(_,i)=>p(new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),4));points.push(p('2026-03-22',4.2));assert.equal(a.signal(config('DGS10'),points).state,'Elevated');});

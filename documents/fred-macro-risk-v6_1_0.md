@@ -91,8 +91,12 @@ See the final delivery and PR for exact results. Required checks: npm test (anal
 
 ### Completed local validation
 
-42 Node tests passed; TypeScript passed; Next production build passed; three Python newsletter tests passed; git diff checks passed. Browser checks passed at 320/390/768/1024/1280/1440 with no overflow or page errors, all curve references, category drill-downs, cross-asset periods/native and normalised views, weekly co-sampling, keyboard inspection, licence gating, read-only refresh and 503/empty states. Database checks: 33,905 unique dated rows, 32,642 numeric values; no anon/authenticated privileges on the three new tables; service_role limited to SELECT/INSERT/UPDATE.
+43 Node tests passed; TypeScript passed; Next production build passed; three Python newsletter tests passed; git diff checks passed. Browser checks passed at 320/390/768/1024/1280/1440 with no overflow or page errors, all curve references, category drill-downs, cross-asset periods/native and normalised views, weekly co-sampling, keyboard inspection, licence gating, read-only refresh and 503/empty states. Database checks: 33,905 unique dated rows, 32,642 numeric values; no anon/authenticated privileges on the three new tables; service_role limited to SELECT/INSERT/UPDATE.
 
 ### Hosting verification
 
 The first preview was rejected by Vercel Hobby for subdaily cron frequency. The final config uses `0 22 * * *`; source refresh is therefore at most daily through automatic scheduling. Existing provider/reference-date freshness and 15-minute read-cache limitations remain explicit.
+
+### Live preview API verification
+
+The Supabase-backed preview returned HTTP 200 for the overview (24 configured, 20 available), DGS5 history (2,607 records) and WALCL history (521 records). Restricted HY history returned 403; unauthenticated sync returned 401. The preview has no FRED key and still reads persistent history successfully. API payloads do not expose internal lease tokens. Funding basis was computed from exact same-date SOFR/EFFR observations. Basis-point calculations round to eight decimal places before threshold tests to avoid binary floating-point misclassification at exact 10/20 bp boundaries.

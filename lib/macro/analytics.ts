@@ -46,7 +46,7 @@ function monthBefore(date: number) {
 }
 export function delta(config: MacroSeries, a: number, b: number) {
   return config.change === "bp"
-    ? (a - b) * 100
+    ? Number(((a - b) * 100).toFixed(8))
     : config.change === "return"
       ? b === 0
         ? null
@@ -189,14 +189,16 @@ export function summarize(
       // YTD uses the final available observation strictly before January 1.
       const reference =
         label === "D"
-          ? h.config.frequency === "daily" && points.at(-2) && day - Date.parse(points.at(-2)!.date) <= lag*86400000
+          ? h.config.frequency === "daily" &&
+            points.at(-2) &&
+            day - Date.parse(points.at(-2)!.date) <= lag * 86400000
             ? points.at(-2)
             : null
           : label === "W" && h.config.frequency === "monthly"
             ? null
-          : label === "YTD"
-            ? atOrBefore(points, iso(Date.parse(target) - 86400000), lag)
-            : atOrBefore(points, target, lag);
+            : label === "YTD"
+              ? atOrBefore(points, iso(Date.parse(target) - 86400000), lag)
+              : atOrBefore(points, target, lag);
       const movement =
         reference && reference.date !== latest.date
           ? delta(h.config, latest.value, reference.value)
@@ -324,10 +326,12 @@ export function curve(
     latest: maps[id].get(latestDate)!,
     prior: maps[id].get(priorDate)!,
   }));
-  const moves = points.map((p) => (p.latest - p.prior) * 100),
+  const moves = points.map((p) =>
+      Number(((p.latest - p.prior) * 100).toFixed(8)),
+    ),
     slope = points[2].latest - points[0].latest,
     priorSlope = points[2].prior - points[0].prior,
-    slopeMove = (slope - priorSlope) * 100;
+    slopeMove = Number(((slope - priorSlope) * 100).toFixed(8));
   const parallel =
     Math.max(...moves) - Math.min(...moves) <= thresholds.curveParallelBp;
   const unchanged = moves.every((v) => Math.abs(v) < 0.01);
