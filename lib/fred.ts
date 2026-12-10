@@ -22,7 +22,9 @@ export interface Reading {
 async function series(seriesId: string, limit = 16): Promise<Obs[] | null> {
   const key = process.env.FRED_API_KEY;
   if (!key) {
-    console.warn(`[fred] ${seriesId}: FRED_API_KEY not set — using sample data`);
+    console.warn(
+      `[fred] ${seriesId}: FRED_API_KEY not set — using sample data`,
+    );
     return null;
   }
   const url =
@@ -31,18 +33,24 @@ async function series(seriesId: string, limit = 16): Promise<Obs[] | null> {
   try {
     const res = await fetch(url, { next: { revalidate: 1800 } });
     if (!res.ok) {
-      console.warn(`[fred] ${seriesId}: HTTP ${res.status} — using sample data`);
+      console.warn(
+        `[fred] ${seriesId}: HTTP ${res.status} — using sample data`,
+      );
       return null;
     }
     const json = (await res.json()) as { observations?: Obs[] };
     const obs = (json.observations ?? []).filter((o) => o.value !== ".");
     if (!obs.length) {
-      console.warn(`[fred] ${seriesId}: no usable observations — using sample data`);
+      console.warn(
+        `[fred] ${seriesId}: no usable observations — using sample data`,
+      );
       return null;
     }
     return obs;
   } catch (e) {
-    console.warn(`[fred] ${seriesId}: fetch failed (${String(e).slice(0, 80)}) — using sample data`);
+    console.warn(
+      `[fred] ${seriesId}: fetch failed (${String(e).slice(0, 80)}) — using sample data`,
+    );
     return null;
   }
 }
@@ -53,7 +61,10 @@ function round(n: number, d: number): number {
 }
 
 /** Latest level + prior reading + short history. Needs only 2 observations to be live. */
-export async function levelHistory(seriesId: string, points = 13): Promise<Reading | null> {
+export async function levelHistory(
+  seriesId: string,
+  points = 13,
+): Promise<Reading | null> {
   const obs = await series(seriesId, points + 3);
   if (!obs || obs.length < 2) return null;
   const nums = obs.map((o) => Number(o.value)).filter((n) => !Number.isNaN(n));
@@ -71,7 +82,10 @@ export async function levelHistory(seriesId: string, points = 13): Promise<Readi
 export async function yoyHistory(seriesId: string): Promise<Reading | null> {
   const obs = await series(seriesId, 27); // ~25 needed for 13 YoY points, + buffer
   if (!obs || obs.length < 13) {
-    if (obs) console.warn(`[fred] ${seriesId}: only ${obs.length} obs (<13) — using sample data`);
+    if (obs)
+      console.warn(
+        `[fred] ${seriesId}: only ${obs.length} obs (<13) — using sample data`,
+      );
     return null;
   }
   const nums = obs.map((o) => Number(o.value)); // newest first
@@ -79,7 +93,8 @@ export async function yoyHistory(seriesId: string): Promise<Reading | null> {
   for (let i = 0; i + 12 < nums.length; i++) {
     const a = nums[i];
     const b = nums[i + 12];
-    if (!Number.isNaN(a) && !Number.isNaN(b) && b !== 0) yoy.push(round(((a - b) / b) * 100, 1));
+    if (!Number.isNaN(a) && !Number.isNaN(b) && b !== 0)
+      yoy.push(round(((a - b) / b) * 100, 1));
   }
   if (yoy.length < 1) return null;
   return {
@@ -91,7 +106,9 @@ export async function yoyHistory(seriesId: string): Promise<Reading | null> {
 }
 
 /** Latest publication date for a FRED release (e.g. CPI = release 10) → "YYYY-MM-DD". */
-export async function latestReleaseDate(releaseId: number): Promise<string | null> {
+export async function latestReleaseDate(
+  releaseId: number,
+): Promise<string | null> {
   const key = process.env.FRED_API_KEY;
   if (!key) return null;
   const url =
@@ -109,11 +126,50 @@ export async function latestReleaseDate(releaseId: number): Promise<string | nul
 }
 
 // ── Back-compat thin wrappers (old call sites) ──
-export async function levelPair(seriesId: string): Promise<{ value: number; previous: number } | null> {
+export async function levelPair(
+  seriesId: string,
+): Promise<{ value: number; previous: number } | null> {
   const r = await levelHistory(seriesId);
   return r ? { value: r.value, previous: r.previous } : null;
 }
-export async function yoyPair(seriesId: string): Promise<{ value: number; previous: number } | null> {
+export async function yoyPair(
+  seriesId: string,
+): Promise<{ value: number; previous: number } | null> {
   const r = await yoyHistory(seriesId);
   return r ? { value: r.value, previous: r.previous } : null;
+}
+
+/** Bounded raw FRED transport for durable history sync. Never log a key-bearing URL. */
+export async function fredRequest(
+  resource: "series" | "series/observations",
+  params: Record<string, string>,
+): Promise<unknown> {
+  const key = process.env.FRED_API_KEY;
+  if (!key) throw new Error("FRED_API_KEY is not configured");
+  const query = new URLSearchParams({
+    ...params,
+    api_key: key,
+    file_type: "json",
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://api.stlouisfed.org/fred/${resource}?${query}`,
+        { cache: "no-store", signal: AbortSignal.timeout(8000) },
+      );
+    } catch {
+      if (attempt === 1)
+        throw new Error("FRED network failure after bounded retry");
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      continue;
+    }
+    if (response.ok) return response.json();
+    if ((response.status === 429 || response.status >= 500) && attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      continue;
+    }
+    throw new Error(`FRED HTTP ${response.status}`);
+  }
+  throw new Error("FRED unavailable");
 }

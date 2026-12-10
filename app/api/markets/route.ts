@@ -1,3 +1,4 @@
+import { storedMarketRow } from "@/lib/macro/store";
 import { NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import {
@@ -17,6 +18,10 @@ const load = unstable_cache(
       rows.push(
         ...(await Promise.all(
           MARKET_UNIVERSE.slice(i, i + 8).map(async (item) => {
+            if (item.source === "FRED") {
+              const stored = await storedMarketRow(item.symbol);
+              if (stored) return parseFred(item, stored);
+            }
             if (item.source === "FRED" && !process.env.FRED_API_KEY)
               return emptyRow(item);
             const url =
