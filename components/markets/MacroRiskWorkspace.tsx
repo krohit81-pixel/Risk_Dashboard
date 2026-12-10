@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { explainMacro } from "@/lib/macro/explanations";
+import { explainMacro, INDICATOR_NOTES } from "@/lib/macro/explanations";
 import { MACRO_CATALOG } from "@/lib/macro/catalog";
 import {
   DEFAULT_THRESHOLDS,
@@ -54,6 +54,9 @@ function RowDetail({ row }: { row: MacroRow }) {
           {row.stale && row.latest ? " · stale" : ""}
         </span>
       </summary>
+      <p className="mt-2 text-xs leading-relaxed text-fg-muted">
+        {INDICATOR_NOTES[row.config.id]}
+      </p>
       <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-fg-muted">
         {["D", "W", "M", "YTD"].map((p) => (
           <div key={p}>
@@ -556,6 +559,10 @@ export function MacroRiskWorkspace({
                   <div key={row.config.id} className="text-xs leading-relaxed">
                     <p className="text-fg">
                       <strong>What changed:</strong> {explanation.observed}
+                    </p>
+                    <p className="mt-2 text-fg-muted">
+                      <strong>Why track it:</strong>{" "}
+                      {INDICATOR_NOTES[row.config.id]}
                     </p>
                     <p className="mt-2 text-fg-muted">
                       <strong>What it means:</strong> {explanation.meaning}

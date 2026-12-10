@@ -23,7 +23,7 @@ function load(path) {
   return e;
 }
 const { MACRO_CATALOG } = load("lib/macro/catalog.ts"),
-  { explainMacro } = load("lib/macro/explanations.ts");
+  { explainMacro, INDICATOR_NOTES } = load("lib/macro/explanations.ts");
 function row(id, value, week) {
   return {
     config: MACRO_CATALOG.find((c) => c.id === id),
@@ -82,6 +82,7 @@ test("all catalogue indicators get nonempty plain explanations without provider 
   for (const c of MACRO_CATALOG) {
     const e = explainMacro(row(c.id, 10, 1));
     assert.ok(e.observed && e.meaning && e.watch && e.flag, c.id);
+    assert.ok(INDICATOR_NOTES[c.id], `Missing one-line note for ${c.id}`);
     assert.doesNotMatch(e.meaning, /configured screen flagged/);
   }
 });

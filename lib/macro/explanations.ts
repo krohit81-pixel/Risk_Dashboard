@@ -148,3 +148,49 @@ export function explainMacro(row: MacroRow): {
       : flag,
   };
 }
+
+/** One-sentence definitions and purpose; separate from interpretations of current values. */
+export const INDICATOR_NOTES: Record<string, string> = {
+  DGS2: "The US government’s 2-year borrowing rate helps track near-term interest-rate expectations and funding costs.",
+  DGS5: "The US government’s 5-year borrowing rate helps track medium-term borrowing costs and changes in bond values.",
+  DGS10:
+    "The US government’s 10-year borrowing rate is a benchmark for longer-term loans and bond prices.",
+  DGS30:
+    "The US government’s 30-year borrowing rate helps track rate risk in long-term investments and obligations.",
+  T10Y2Y:
+    "The gap between 10-year and 2-year government rates helps show changing rate expectations and possible concerns about growth.",
+  T10Y3M:
+    "The gap between 10-year and 3-month government rates helps flag growth concerns when long-term rates fall below short-term rates.",
+  BAMLC0A0CM:
+    "The extra yield demanded on higher-rated company bonds helps track corporate borrowing costs and credit stress.",
+  BAMLH0A0HYM2:
+    "The extra yield demanded on riskier company bonds helps track borrower stress and the cost of raising money.",
+  BAMLH0A3HYC:
+    "The extra yield demanded on very low-rated company bonds helps track pressure on the most vulnerable borrowers.",
+  VIXCLS:
+    "Expected US stock-price swings help gauge market uncertainty and trading risk.",
+  SP500:
+    "The share prices of large US companies help track stock-market direction and the value of stock holdings.",
+  DTWEXBGS:
+    "The dollar’s value against trading-partner currencies helps track currency risk and pressure on borrowers with dollar debt.",
+  SOFR: "Overnight borrowing costs backed by US government bonds help track whether short-term funding is becoming more expensive.",
+  EFFR: "Overnight borrowing costs in the federal funds market help track how central-bank rate decisions feed into short-term funding.",
+  RRPONTSYD:
+    "Cash parked overnight with the Fed helps track where investors keep short-term money and how funding conditions may change.",
+  WALCL:
+    "The size of the Fed’s balance sheet helps track central-bank actions that can affect market funding.",
+  WRESBAL:
+    "Money banks hold at the Fed helps gauge the banking system’s immediate cash resources.",
+  T10YIE:
+    "Inflation compensation priced into bonds helps track market concerns about future inflation and borrowing costs.",
+  CPIAUCSL:
+    "A measure of consumer prices helps track the cost of living and inflation pressure.",
+  PCEPILFE:
+    "Consumer prices excluding food and energy help track underlying inflation and the outlook for central-bank rates.",
+  NFCI: "A broad measure of US financial conditions helps show whether borrowing and funding are becoming easier or harder to obtain.",
+  STLFSI4:
+    "A broad market-stress measure helps spot pressure building across several financial markets.",
+  UNRATE:
+    "The share of the labour force without jobs helps track economic weakness and pressure on household loan repayments.",
+  ICSA: "New requests for unemployment benefits help flag rising layoffs and early weakness in the job market.",
+};
