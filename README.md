@@ -1,3 +1,7 @@
+# v6.1.2 — Newsletter ingestion
+
+Configured newsletters in Inbox are eligible whether read or unread, within the existing 24-hour production window. Message-ID deduplication prevents repeat extraction. Both configured CNBC sender addresses remain supported.
+
 # v6.1.0 — FRED macro risk preview
 
 Adds durable published macro history, transparent risk screens, Treasury curve comparisons and cross-asset drill-downs within Markets. See [assessment, methodology and rollout dependencies](documents/fred-macro-risk-v6_1_0.md). Production FRED key is already configured; browser refresh makes no new FRED/LLM calls for this module.
