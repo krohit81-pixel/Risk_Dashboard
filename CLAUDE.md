@@ -701,3 +701,10 @@ Daily Risk Brief: `DAILY_BRIEF_ENABLED` (must be exactly `true`), `DAILY_BRIEF_R
 ## v6.1.0 — FRED macro history
 
 See `documents/fred-macro-risk-v6_1_0.md` for the Dec 10 assessment, series/licence catalogue, schema, sync and analytics methodology. Macro UI loads only within Markets via a dynamic chunk. New history lives in the existing `risk_dashboard` Supabase schema. Browser reads and Refresh Markets never call FRED or LLMs for this module; the fail-closed bearer-authenticated `/api/cron/fred` handles bounded, frequency-aware syncs. Restricted ICE/S&P history is disabled by default. Scheduled editorial receives dated stored macro facts in its existing LLM call, without extra per-refresh generation.
+
+## v6.1.2 — Newsletter read status
+
+Newsletter ingestion searches Inbox for configured senders regardless of read/unread status.
+The precise `LOOKBACK_HOURS` date-header cutoff (production: 24 hours), BODY.PEEK fetches,
+and existing 30-day Message-ID deduplication remain in place. Opening mail before cron no
+longer excludes it. Successfully processed mail is still marked read.

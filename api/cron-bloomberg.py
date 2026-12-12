@@ -331,12 +331,13 @@ def process_bloomberg_inbox(force: bool = False):
 
     # Coarse IMAP filter (SINCE is date-granular) — go back one calendar day so we never
     # miss anything inside the 24h window, then filter precisely by timestamp below.
-    # Union across all configured senders (Bloomberg, CNBC, …).
+    # Union across all configured senders (Bloomberg, CNBC, …), regardless of read status.
+    # Message-ID deduplication below prevents repeat extraction on overlapping runs.
     since_date = (datetime.now(timezone.utc) - timedelta(hours=LOOKBACK_HOURS + 24)).strftime("%d-%b-%Y")
     e_ids: list = []
     seen_ids = set()
     for sender in INGEST_SENDERS:
-        status, messages = mail.search(None, f'(UNSEEN FROM "{sender}" SINCE {since_date})')
+        status, messages = mail.search(None, f'(FROM "{sender}" SINCE {since_date})')
         for eid in (messages[0].split() if messages and messages[0] else []):
             if eid not in seen_ids:
                 seen_ids.add(eid)
@@ -344,10 +345,10 @@ def process_bloomberg_inbox(force: bool = False):
     if not e_ids:
         mail.logout()
         _log_run(redis, 0, metrics, processed_types)
-        return {"status": "Complete", "metrics": metrics, "message": "No recent unread Bloomberg emails found."}
+        return {"status": "Complete", "metrics": metrics, "message": "No recent newsletter emails found."}
 
     cutoff = datetime.now(timezone.utc) - timedelta(hours=LOOKBACK_HOURS)
-    print(f"[bloomberg] {len(e_ids)} unread candidate(s) from {INGEST_SENDERS}; lookback={LOOKBACK_HOURS}h")
+    print(f"[bloomberg] {len(e_ids)} candidate(s) from {INGEST_SENDERS}; lookback={LOOKBACK_HOURS}h")
 
     # Fetch candidates, parse their dates, keep only those within the lookback window,
     # and sort ascending so the NEWEST email is processed last → newest digest wins.
@@ -368,7 +369,7 @@ def process_bloomberg_inbox(force: bool = False):
                 msg_dt = datetime.now(timezone.utc)
             if msg_dt < cutoff:
                 too_old += 1
-                continue  # older than the lookback window — left UNREAD (peek didn't consume it)
+                continue  # older than the lookback window — read status unchanged
             candidates.append((e_id, msg, msg_dt))
         except Exception as e:
             print(f"Failed to fetch email ID {e_id}: {str(e)}")
